@@ -1,0 +1,6 @@
+#include <windows.h>
+
+IDI_APPICON   ICON   "app.ico"
+IDR_VAZIRMATN RCDATA "vazirmatn-ui-regular.ttf"
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "app.manifest"
