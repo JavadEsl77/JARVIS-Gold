@@ -9,3 +9,4 @@ prototype/**/build-*/
 prototype/**/bin/
 prototype/**/obj/
 prototype/**/packages/
+installer/output/

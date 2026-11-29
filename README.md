@@ -30,6 +30,8 @@
 - [دانلود کد منبع (ZIP)](https://github.com/JavadEsl77/JARVIS-Gold/archive/refs/tags/1.0.0.zip)
 - [دانلود کد منبع (TAR.GZ)](https://github.com/JavadEsl77/JARVIS-Gold/archive/refs/tags/1.0.0.tar.gz)
 
+`SHA-256: 284B187078A562872AF2C5CA2F30376AD2348600AA0A3E2B88F7EC388FB6FDA7`
+
 ## اجرا
 
 این پروژه با C++20 و Win32 ساخته شده و برای اجرا به Visual Studio 2022 و CMake نیاز دارد.
