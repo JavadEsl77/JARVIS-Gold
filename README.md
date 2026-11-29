@@ -1,4 +1,4 @@
-# ویجت J.A.R.V.I.S Gold
+<img width="1568" height="1019" alt="image" src="https://github.com/user-attachments/assets/9783d625-2438-46b3-820e-d2c6135851a6" /># ویجت J.A.R.V.I.S Gold
 
 یک ویجت سبک ویندوزی برای نمایش لحظه‌ای قیمت طلا، سکه و دلار.
 
