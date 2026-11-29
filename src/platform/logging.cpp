@@ -6,7 +6,7 @@
 namespace jarvis {
 
 std::mutex Logger::mutex_;
-FILE* Logger::file_ = nullptr;
+HANDLE Logger::file_ = nullptr;
 bool Logger::initialized_ = false;
 
 namespace {
@@ -40,13 +40,18 @@ void Logger::Initialize() {
     }
     std::filesystem::create_directories(dir, ec);
     auto path = dir / L"jarvis.log";
-    _wfopen_s(&file_, path.c_str(), L"a, ccs=UTF-8");
+    // FILE_SHARE_* so the log can be inspected while the app is running.
+    file_ = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file_ == INVALID_HANDLE_VALUE) {
+        file_ = nullptr;
+    }
 }
 
 void Logger::Shutdown() {
     std::lock_guard lock(mutex_);
     if (file_) {
-        fclose(file_);
+        CloseHandle(file_);
         file_ = nullptr;
     }
 }
@@ -66,8 +71,9 @@ void Logger::Write(const wchar_t* level, const wchar_t* message) {
         if (len > 0) {
             std::string utf8(static_cast<size_t>(len), '\0');
             WideCharToMultiByte(CP_UTF8, 0, line, -1, utf8.data(), len, nullptr, nullptr);
-            fputs(utf8.c_str(), file_);
-            fflush(file_);
+            DWORD written = 0;
+            WriteFile(file_, utf8.data(), static_cast<DWORD>(utf8.size() - 1), &written, nullptr);
+            FlushFileBuffers(file_);
         }
     }
 }

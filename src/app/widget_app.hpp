@@ -45,6 +45,7 @@ private:
     bool LoadSnapshotCache();
 
     void Render();
+    bool RecoverGraphics();  // rebuild D3D/D2D/DComp after device loss
     void BuildUiFrame(UiFrame& frame);
     void UpdateCountdown();
 
@@ -52,6 +53,7 @@ private:
     void RestoreGeometry();
     void SetStartupEnabled(bool enable);
     void ShowTrayMenu();
+    void ShowSettings();
     void Shutdown();
 
     static constexpr UINT WM_APP_FETCH_DONE = WM_APP + 1;

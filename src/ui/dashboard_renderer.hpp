@@ -17,6 +17,18 @@ struct UiFrame {
     std::wstring lastUpdateText;    // localized "last update" string
     int nextRefreshSeconds = -1;    // countdown; <0 hides it
     bool fromCache = false;         // showing persisted last-good data
+    std::wstring theme = L"gold";
+    bool showGold18 = true;
+    bool showMesghal = true;
+    bool showOunce = true;
+    bool showCoins = true;
+    bool showDollar = true;
+    bool showCoinNim = true;
+    bool showCoinRob = true;
+    bool showCoinGhadim = true;
+    bool showCoinParsian = true;
+    bool showCoinArzesh = true;
+    bool showCoinHobab = true;
 };
 
 // Draws the J.A.R.V.I.S Gold market card with Direct2D/DirectWrite.
@@ -33,7 +45,13 @@ public:
     void SetSurfaceSize(int width, int height);
 
     // Current content height in DIPs (constant for the fixed layout).
-    static float ContentHeightDip();
+    template<class Preferences>
+    static float ContentHeightDip(const Preferences& p) {
+        const int coins = p.showCoins ? 1 + p.showCoinNim + p.showCoinRob + p.showCoinGhadim +
+            p.showCoinParsian + p.showCoinArzesh + p.showCoinHobab : 0;
+        return float(102 + (p.showGold18 ? 100 : 0) + (p.showMesghal || p.showOunce ? 60 : 0) +
+                     (coins ? 30 + ((coins + 1) / 2) * 40 : 0) + (p.showDollar ? 76 : 0));
+    }
     static float ContentWidthDip();
 
     // Renders one frame. Returns false if the frame could not be presented.
@@ -72,6 +90,7 @@ private:
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushValue_;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushMuted_;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushGold_;
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushGoldSoft_;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushUp_;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushDown_;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brushDivider_;

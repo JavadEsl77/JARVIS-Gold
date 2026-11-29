@@ -10,6 +10,18 @@ namespace jarvis {
 struct AppConfig {
     std::wstring apiBase = L"https://telegram-ai-bot.javades755.workers.dev";
     int refreshSeconds = 300;       // market poll interval
+    std::wstring theme = L"gold";   // gold, emerald or blue
+    bool showGold18 = true;
+    bool showMesghal = true;
+    bool showOunce = true;
+    bool showCoins = true;
+    bool showDollar = true;
+    bool showCoinNim = true;
+    bool showCoinRob = true;
+    bool showCoinGhadim = true;
+    bool showCoinParsian = true;
+    bool showCoinArzesh = true;
+    bool showCoinHobab = true;
     int x = 0;
     int y = 0;
     int width = 0;                  // 0 = use default content size

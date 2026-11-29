@@ -156,7 +156,8 @@ bool GraphicsDevice::InitText(HINSTANCE instance) {
 
 Microsoft::WRL::ComPtr<IDWriteTextFormat> GraphicsDevice::CreateTextFormat(
     float size, DWRITE_TEXT_ALIGNMENT alignment, DWRITE_READING_DIRECTION direction,
-    DWRITE_WORD_WRAPPING wrapping, DWRITE_PARAGRAPH_ALIGNMENT paragraph) {
+    DWRITE_WORD_WRAPPING wrapping, DWRITE_PARAGRAPH_ALIGNMENT paragraph,
+    DWRITE_FONT_WEIGHT weight) {
     Microsoft::WRL::ComPtr<IDWriteTextFormat> format;
     if (dwriteFactory_ == nullptr) {
         return format;
@@ -165,12 +166,12 @@ Microsoft::WRL::ComPtr<IDWriteTextFormat> GraphicsDevice::CreateTextFormat(
     if (fontCollection_ != nullptr) {
         const wchar_t* family = fontFamily_.empty() ? L"Vazirmatn" : fontFamily_.c_str();
         result = dwriteFactory_->CreateTextFormat(
-            family, fontCollection_.Get(), DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+            family, fontCollection_.Get(), weight, DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL, size, L"fa-IR", format.ReleaseAndGetAddressOf());
     }
     if (FAILED(result) || format == nullptr) {
         dwriteFactory_->CreateTextFormat(
-            L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+            L"Tahoma", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL, size, L"fa-IR", format.ReleaseAndGetAddressOf());
     }
     if (format == nullptr) {

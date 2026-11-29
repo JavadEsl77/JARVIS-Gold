@@ -10,39 +10,39 @@
 namespace jarvis {
 namespace {
 
-// Palette — dark J.A.R.V.I.S identity with a gold accent.
-const D2D1_COLOR_F kCardBg      = D2D1::ColorF(0.070f, 0.086f, 0.118f, 0.94f);
-const D2D1_COLOR_F kBorder      = D2D1::ColorF(0.16f, 0.20f, 0.27f, 0.9f);
-const D2D1_COLOR_F kTitle       = D2D1::ColorF(0.96f, 0.95f, 0.92f, 1.0f);
-const D2D1_COLOR_F kLabel       = D2D1::ColorF(0.60f, 0.66f, 0.76f, 1.0f);
-const D2D1_COLOR_F kValue       = D2D1::ColorF(0.91f, 0.93f, 0.96f, 1.0f);
-const D2D1_COLOR_F kMuted       = D2D1::ColorF(0.45f, 0.50f, 0.60f, 1.0f);
-const D2D1_COLOR_F kGold        = D2D1::ColorF(0.957f, 0.773f, 0.255f, 1.0f);  // #F4C541
-const D2D1_COLOR_F kUp          = D2D1::ColorF(0.20f, 0.83f, 0.60f, 1.0f);   // #34D399
-const D2D1_COLOR_F kDown        = D2D1::ColorF(0.96f, 0.44f, 0.44f, 1.0f);   // #F57171
-const D2D1_COLOR_F kDivider     = D2D1::ColorF(0.16f, 0.20f, 0.27f, 0.55f);
-const D2D1_COLOR_F kOk          = D2D1::ColorF(0.20f, 0.83f, 0.60f, 1.0f);
-const D2D1_COLOR_F kWarn        = D2D1::ColorF(0.96f, 0.76f, 0.30f, 1.0f);
-const D2D1_COLOR_F kErr         = D2D1::ColorF(0.96f, 0.44f, 0.44f, 1.0f);
+// A restrained charcoal / metallic-gold palette for the terminal surface.
+const D2D1_COLOR_F kCardBg  = D2D1::ColorF(0.025f, 0.032f, 0.045f, 0.98f);
+const D2D1_COLOR_F kPanelBg = D2D1::ColorF(0.075f, 0.085f, 0.115f, 0.98f);
+const D2D1_COLOR_F kBorder  = D2D1::ColorF(0.18f, 0.20f, 0.23f, 0.95f);
+const D2D1_COLOR_F kTitle   = D2D1::ColorF(0.96f, 0.95f, 0.91f, 1.0f);
+const D2D1_COLOR_F kLabel   = D2D1::ColorF(0.64f, 0.67f, 0.72f, 1.0f);
+const D2D1_COLOR_F kValue   = D2D1::ColorF(0.92f, 0.93f, 0.94f, 1.0f);
+const D2D1_COLOR_F kMuted   = D2D1::ColorF(0.47f, 0.51f, 0.57f, 1.0f);
+const D2D1_COLOR_F kGold    = D2D1::ColorF(0.96f, 0.68f, 0.10f, 1.0f);
+const D2D1_COLOR_F kGoldSoft = D2D1::ColorF(0.48f, 0.34f, 0.12f, 1.0f);
+const D2D1_COLOR_F kUp      = D2D1::ColorF(0.24f, 0.72f, 0.52f, 1.0f);
+const D2D1_COLOR_F kDown    = D2D1::ColorF(0.78f, 0.34f, 0.34f, 1.0f);
+const D2D1_COLOR_F kDivider = D2D1::ColorF(0.18f, 0.20f, 0.23f, 0.68f);
+const D2D1_COLOR_F kOk      = kUp;
+const D2D1_COLOR_F kWarn    = D2D1::ColorF(0.82f, 0.61f, 0.22f, 1.0f);
+const D2D1_COLOR_F kErr     = kDown;
 
-constexpr float kWidthDip = 384.0f;
-constexpr float kPadDip = 14.0f;
-constexpr float kRadiusDip = 16.0f;
-constexpr float kHeaderH = 50.0f;
-constexpr float kRowH = 30.0f;
-constexpr float kSectionGap = 6.0f;
-constexpr float kFooterH = 46.0f;
+constexpr float kWidthDip = 470.0f;
+constexpr float kPadDip = 20.0f;
+constexpr float kRadiusDip = 18.0f;
+constexpr float kHeaderH = 58.0f;
+constexpr float kFooterH = 42.0f;
+constexpr float kSectionGap = 10.0f;
 
 D2D1_RECT_F Rect(float x, float y, float w, float h) {
     return D2D1::RectF(x, y, x + w, y + h);
 }
 
-// Returns badge brush color for a 24h change percent.
-D2D1_COLOR_F ChangeColor(double percent, bool available) {
-    if (!available) {
-        return kMuted;
-    }
-    return percent >= 0.0 ? kUp : kDown;
+void FillPanel(ID2D1DeviceContext* ctx, const D2D1_RECT_F& rect,
+               ID2D1SolidColorBrush* fill, ID2D1SolidColorBrush* border, float radius) {
+    const auto rounded = D2D1::RoundedRect(rect, radius, radius);
+    ctx->FillRoundedRectangle(rounded, fill);
+    ctx->DrawRoundedRectangle(rounded, border, 1.0f);
 }
 
 }  // namespace
@@ -53,43 +53,29 @@ DashboardRenderer::DashboardRenderer(GraphicsDevice& device, CompositionSurface&
 DashboardRenderer::~DashboardRenderer() = default;
 
 bool DashboardRenderer::Initialize() {
-    if (device_.DWriteFactory() == nullptr) {
-        return false;
-    }
+    if (device_.DWriteFactory() == nullptr) return false;
     auto mk = [&](float size, DWRITE_TEXT_ALIGNMENT align,
                   DWRITE_PARAGRAPH_ALIGNMENT para,
-                  Microsoft::WRL::ComPtr<IDWriteTextFormat>& out) {
+                  Microsoft::WRL::ComPtr<IDWriteTextFormat>& out,
+                  DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL) {
         out = device_.CreateTextFormat(size, align, DWRITE_READING_DIRECTION_RIGHT_TO_LEFT,
-                                       DWRITE_WORD_WRAPPING_NO_WRAP, para);
+                                       DWRITE_WORD_WRAPPING_NO_WRAP, para, weight);
         return out != nullptr;
     };
     bool ok = true;
-    ok &= mk(15.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtTitle_);
-    ok &= mk(10.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-             fmtHeaderMeta_);
-    ok &= mk(11.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtSection_);
-    ok &= mk(12.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtLabel_);
-    ok &= mk(13.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtValue_);
-    ok &= mk(17.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-             fmtValueBig_);
-    ok &= mk(10.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtBadge_);
-    ok &= mk(10.5f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtFooter_);
-    if (!ok) {
-        return false;
-    }
-    // Section titles slightly bolder via weight is not available on the
-    // shared factory path; a gold tint carries the hierarchy instead.
+    ok &= mk(16.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtTitle_, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    ok &= mk(10.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtHeaderMeta_);
+    ok &= mk(12.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtSection_, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    ok &= mk(12.0f, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtLabel_);
+    ok &= mk(15.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtValue_);
+    ok &= mk(26.0f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtValueBig_, DWRITE_FONT_WEIGHT_BOLD);
+    ok &= mk(10.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtBadge_);
+    ok &= mk(9.5f, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, fmtFooter_);
+    if (!ok || !surface_.EnsureSurface(8, 8)) return false;
 
-    // Brushes are device-bound; create them against a real (tiny) frame.
-    if (!surface_.EnsureSurface(8, 8)) {
-        return false;
-    }
     ID2D1DeviceContext* ctx = surface_.BeginFrame();
-    if (ctx == nullptr) {
-        return false;
-    }
-    auto makeBrush = [&](D2D1_COLOR_F color,
-                         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& out) {
+    if (!ctx) return false;
+    auto makeBrush = [&](D2D1_COLOR_F color, Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& out) {
         return SUCCEEDED(ctx->CreateSolidColorBrush(color, out.ReleaseAndGetAddressOf()));
     };
     bool brushes = true;
@@ -100,30 +86,19 @@ bool DashboardRenderer::Initialize() {
     brushes &= makeBrush(kValue, brushValue_);
     brushes &= makeBrush(kMuted, brushMuted_);
     brushes &= makeBrush(kGold, brushGold_);
+    brushes &= makeBrush(kGoldSoft, brushGoldSoft_);
     brushes &= makeBrush(kUp, brushUp_);
     brushes &= makeBrush(kDown, brushDown_);
     brushes &= makeBrush(kDivider, brushDivider_);
     brushes &= makeBrush(kOk, brushStatusOk_);
     brushes &= makeBrush(kWarn, brushStatusWarn_);
     brushes &= makeBrush(kErr, brushStatusErr_);
-    brushes &= makeBrush(D2D1::ColorF(0.96f, 0.76f, 0.30f, 0.14f), brushBadgeBg_);
+    brushes &= makeBrush(kPanelBg, brushBadgeBg_);
     surface_.EndFrame();
     return brushes;
 }
 
-float DashboardRenderer::ContentWidthDip() {
-    return kWidthDip;
-}
-
-float DashboardRenderer::ContentHeightDip() {
-    // Keep in sync with DrawCard: header + three titled sections + footer.
-    float h = kPadDip + kHeaderH;
-    h += 26.0f + 3.0f * kRowH + kSectionGap;              // طلا
-    h += 26.0f + 4.0f * 44.0f + 18.0f + kSectionGap;      // سکه (grid + ohlc hint)
-    h += 26.0f + 2.0f * kRowH + kSectionGap;              // دلار
-    h += kFooterH + kPadDip;
-    return h;
-}
+float DashboardRenderer::ContentWidthDip() { return kWidthDip; }
 
 void DashboardRenderer::SetSurfaceSize(int width, int height) {
     surfaceW_ = width;
@@ -133,20 +108,22 @@ void DashboardRenderer::SetSurfaceSize(int width, int height) {
 void DashboardRenderer::Text(ID2D1DeviceContext* ctx, const wchar_t* text,
                              const Microsoft::WRL::ComPtr<IDWriteTextFormat>& fmt,
                              const D2D1_RECT_F& rect, ID2D1SolidColorBrush* brush) {
-    if (ctx == nullptr || fmt == nullptr || brush == nullptr) {
-        return;
-    }
-    ctx->DrawText(text ? text : L"", static_cast<UINT32>(wcslen(text ? text : L"")), fmt.Get(),
-                  rect, brush);
+    if (!ctx || !fmt || !brush) return;
+    const wchar_t* safe = text ? text : L"";
+    ctx->DrawText(safe, static_cast<UINT32>(wcslen(safe)), fmt.Get(), rect, brush, D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
 bool DashboardRenderer::Render(const UiFrame& frame, float dpiScale) {
-    if (!surface_.EnsureSurface(surfaceW_, surfaceH_)) {
-        return false;
-    }
+    if (!surface_.EnsureSurface(surfaceW_, surfaceH_)) return false;
     ID2D1DeviceContext* ctx = surface_.BeginFrame();
-    if (ctx == nullptr) {
-        return false;
+    if (!ctx) return false;
+    // The accent is user-selectable without rebuilding the device resources.
+    if (frame.theme == L"emerald") {
+        brushGold_->SetColor(D2D1::ColorF(0.25f, 0.72f, 0.52f, 1.0f));
+    } else if (frame.theme == L"blue") {
+        brushGold_->SetColor(D2D1::ColorF(0.32f, 0.58f, 0.90f, 1.0f));
+    } else {
+        brushGold_->SetColor(kGold);
     }
     ctx->SetTransform(D2D1::Matrix3x2F::Scale(dpiScale, dpiScale));
     DrawCard(ctx, frame, dpiScale);
@@ -154,217 +131,105 @@ bool DashboardRenderer::Render(const UiFrame& frame, float dpiScale) {
 }
 
 void DashboardRenderer::DrawCard(ID2D1DeviceContext* ctx, const UiFrame& frame, float) {
-    const float W = kWidthDip;
-    const float H = ContentHeightDip();
-    const D2D1_RECT_F card = Rect(0, 0, W, H);
-    const D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(card, kRadiusDip, kRadiusDip);
+    // The content determines the painted height, including filtered coin rows.
+    const int coins = frame.showCoins ? 1 + frame.showCoinNim + frame.showCoinRob +
+        frame.showCoinGhadim + frame.showCoinParsian + frame.showCoinArzesh + frame.showCoinHobab : 0;
+    const float rows = float((coins + 1) / 2);
+    const float height = ContentHeightDip(frame);
 
-    ctx->FillRoundedRectangle(rounded, brushBg_.Get());
-    ctx->DrawRoundedRectangle(rounded, brushBorder_.Get(), 1.0f);
-
-    // Thin gold accent line under the header.
-    ctx->DrawLine(D2D1::Point2F(kPadDip, kHeaderH - 8.0f),
-                  D2D1::Point2F(W - kPadDip, kHeaderH - 8.0f), brushGold_.Get(), 1.0f);
-
-    float y = kPadDip + 4.0f;
-    DrawHeader(ctx, frame, y);
-    y += kHeaderH;
-
-    DrawSectionTitle(ctx, L"طلا", y);
-    auto goldChange = [&](const char* key) -> const Change* {
-        auto it = frame.snapshot.goldChanges.find(key);
-        return it == frame.snapshot.goldChanges.end() ? nullptr : &it->second;
+    auto panel = [&](float x, float y, float w, float h) {
+        FillPanel(ctx, Rect(x,y,w,h), brushBadgeBg_.Get(), brushDivider_.Get(), 10);
     };
-    DrawQuoteRow(ctx, L"طلای ۱۸ عیار", frame.snapshot.gold.gold18, L"تومان",
-                 goldChange("24h"), y);
-    y += kRowH;
-    DrawQuoteRow(ctx, L"مثقال طلا", frame.snapshot.gold.mesghal, L"تومان", nullptr, y);
-    y += kRowH;
-    DrawQuoteRow(ctx, L"انس جهانی", frame.snapshot.gold.ounce, L"USD/oz", nullptr, y);
-    y += kRowH + kSectionGap;
-
-    DrawSectionTitle(ctx, L"سکه", y);
-    DrawCoinGrid(ctx, frame, y);
-    y += 4.0f * 44.0f + 18.0f + kSectionGap;
-
-    DrawSectionTitle(ctx, L"دلار", y);
-    DrawDollarSection(ctx, frame, y);
-    y += 2.0f * kRowH + kSectionGap;
-
-    DrawFooter(ctx, frame, H - kPadDip - kFooterH, H - kPadDip - kFooterH);
-}
-
-void DashboardRenderer::DrawHeader(ID2D1DeviceContext* ctx, const UiFrame& frame, float y) {
-    const float W = kWidthDip;
-    // Status dot at the top-right (RTL start).
-    D2D1_COLOR_F dotColor = kWarn;
-    switch (frame.connection) {
-        case ConnectionState::Online: dotColor = kOk; break;
-        case ConnectionState::Error:  dotColor = kErr; break;
-        case ConnectionState::Stale:  dotColor = kWarn; break;
-        case ConnectionState::Connecting: dotColor = kWarn; break;
-    }
-    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> dot;
-    ctx->CreateSolidColorBrush(dotColor, dot.ReleaseAndGetAddressOf());
-    ctx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(W - kPadDip - 6.0f, y + 12.0f), 4.5f, 4.5f),
-                     dot.Get());
-
-    // Title, right-aligned ending before the dot.
-    Text(ctx, L"J.A.R.V.I.S Gold", fmtTitle_,
-         Rect(kPadDip + 70.0f, y + 2.0f, W - kPadDip - 24.0f - (kPadDip + 70.0f), 24.0f),
-         brushTitle_.Get());
-
-    // Last-update / status meta at the left edge of the header.
-    std::wstring meta = frame.lastUpdateText;
-    if (frame.fromCache) {
-        meta += L"  •  آفلاین";
-    }
-    Text(ctx, meta.c_str(), fmtHeaderMeta_, Rect(kPadDip, y + 6.0f, W * 0.55f, 16.0f),
-         brushMuted_.Get());
-}
-
-void DashboardRenderer::DrawSectionTitle(ID2D1DeviceContext* ctx, const wchar_t* title,
-                                         float& y) {
-    const float W = kWidthDip;
-    Text(ctx, title, fmtSection_, Rect(W - kPadDip - 120.0f, y, 120.0f, 18.0f),
-         brushGold_.Get());
-    ctx->DrawLine(D2D1::Point2F(kPadDip, y + 22.0f), D2D1::Point2F(W - kPadDip, y + 22.0f),
-                  brushDivider_.Get(), 1.0f);
-    y += 26.0f;
-}
-
-void DashboardRenderer::DrawQuoteRow(ID2D1DeviceContext* ctx, const wchar_t* label, double value,
-                                     const wchar_t* unit, const Change* change24h, float& y) {
-    const float W = kWidthDip;
-    const float rowW = W - 2.0f * kPadDip;
-    const D2D1_RECT_F row = Rect(kPadDip, y, rowW, kRowH);
-
-    // Label on the right (RTL leading).
-    Text(ctx, label, fmtLabel_, Rect(row.right - 150.0f, y + 2.0f, 150.0f, 20.0f),
-         brushLabel_.Get());
-
-    // Value, left of the label.
-    std::wstring valueText = FormatPricePersian(value);
-    if (unit != nullptr && unit[0] != L'\0') {
-        valueText += L" ";
-        valueText += unit;
-    }
-    Text(ctx, valueText.c_str(), fmtValue_, Rect(row.left + 4.0f, y + 1.0f, 190.0f, 22.0f),
-         brushValue_.Get());
-
-    // 24h change badge at the far left.
-    if (change24h != nullptr && change24h->available) {
-        std::wstring badge = FormatChangeBadge(change24h->percent, true);
-        ID2D1SolidColorBrush* badgeBrush =
-            change24h->percent >= 0.0 ? brushUp_.Get() : brushDown_.Get();
-        Text(ctx, badge.c_str(), fmtBadge_, Rect(row.left, y + 8.0f, 70.0f, 16.0f), badgeBrush);
-    }
-    (void)row;
-}
-
-void DashboardRenderer::DrawCoinGrid(ID2D1DeviceContext* ctx, const UiFrame& frame, float& y) {
-    const auto& c = frame.snapshot.coin;
-    struct Item {
-        const wchar_t* label;
-        double value;
-        bool valid;
+    auto write = [&](const std::wstring& value, const auto& font, const auto& ink,
+                     float x, float y, float w, float h) {
+        Text(ctx, value.c_str(), font, Rect(x,y,w,h), ink.Get());
     };
-    const Item items[] = {
-        {L"سکه امامی", c.coin, c.valid},
-        {L"نیم سکه", c.coinNim, c.valid},
-        {L"ربع سکه", c.coinRob, c.valid},
-        {L"سکه قدیم", c.coinGhadim, c.valid},
-        {L"سکه پارسیان", c.coinParsian, c.valid},
-        {L"سکه ارزشی", c.coinArzesh, c.valid},
-        {L"سکه حباب", c.coinHobab, c.valid},
+    auto price = [](double v, bool valid) {
+        return valid && v > 0 ? FormatPricePersian(v) : std::wstring(L"—");
     };
-    const float W = kWidthDip;
-    const float colW = (W - 2.0f * kPadDip) / 2.0f;
-    const float startY = y;
+    auto change = [&](double percent, bool valid, float x, float y, float w) {
+        write(FormatChangeBadge(percent, valid), fmtBadge_,
+              !valid ? brushMuted_ : percent < 0 ? brushDown_ : brushUp_, x,y,w,23);
+    };
 
-    for (size_t i = 0; i < std::size(items); ++i) {
-        const float col = static_cast<float>(i % 2);
-        const float rowIdx = static_cast<float>(i / 2);
-        const float x = kPadDip + col * colW;
-        const float iy = startY + rowIdx * 44.0f;
+    FillPanel(ctx, Rect(1,1,kWidthDip-2,height-2), brushBg_.Get(), brushBorder_.Get(), 16);
+    panel(20,18,62,32);
+    write(L"تازه‌سازی",fmtLabel_,brushValue_,24,18,54,32);
+    FillPanel(ctx,Rect(90,18,74,32),brushGold_.Get(),brushGold_.Get(),8);
+    write(L"تنظیمات",fmtLabel_,brushBg_,95,18,64,32);
+    write(L"J.A.R.V.I.S Gold",fmtTitle_,brushTitle_,185,12,265,25);
+    write(frame.statusText,fmtFooter_,frame.connection == ConnectionState::Online ?
+          brushUp_ : brushStatusWarn_,175,36,275,19);
 
-        // Right column reads first in RTL; mirror column order so the first
-        // item sits at the right edge.
-        const float rx = (col == 0.0f) ? (W - kPadDip - colW) : kPadDip;
-
-        Text(ctx, items[i].label, fmtLabel_, Rect(rx, iy, colW - 8.0f, 16.0f), brushLabel_.Get());
-        std::wstring v = items[i].valid ? FormatPricePersian(items[i].value) : std::wstring(L"—");
-        Text(ctx, v.c_str(), fmtValue_, Rect(rx, iy + 17.0f, colW - 8.0f, 22.0f),
-             items[i].valid ? brushValue_.Get() : brushMuted_.Get());
-        (void)x;
+    float y = 62;
+    const auto& market = frame.snapshot;
+    if (frame.showGold18) {
+        panel(20,y,430,92);
+        ctx->FillRoundedRectangle(D2D1::RoundedRect(Rect(443,y+18,3,56),2,2),brushGold_.Get());
+        write(L"طلای ۱۸ عیار",fmtSection_,brushTitle_,174,y+8,254,22);
+        write(price(market.gold.gold18,market.gold.valid),fmtValueBig_,brushGold_,168,y+29,260,38);
+        write(L"تومان برای هر گرم",fmtFooter_,brushLabel_,170,y+66,258,19);
+        write(L"تغییر ۲۴ ساعت",fmtSection_,brushLabel_,32,y+21,99,20);
+        auto it = market.goldChanges.find("24h");
+        bool valid = it != market.goldChanges.end() && it->second.available;
+        change(valid ? it->second.percent : 0,valid,32,y+44,99);
+        y += 100;
     }
-    // Coin OHLC 24h change as a small footer hint inside the section.
-    if (frame.snapshot.coinOhlc.valid) {
-        std::wstring badge =
-            FormatChangeBadge(frame.snapshot.coinOhlc.changePercent, true);
-        Text(ctx, (L"امامی ۲۴س: " + badge).c_str(), fmtBadge_,
-             Rect(kPadDip, startY + 4.0f * 44.0f, W - 2.0f * kPadDip, 14.0f), brushMuted_.Get());
+    if (frame.showMesghal || frame.showOunce) {
+        bool both = frame.showMesghal && frame.showOunce;
+        auto quote = [&](float x, const wchar_t* label, double v) {
+            float w = both ? 211 : 430;
+            panel(x,y,w,52);
+            write(label,fmtSection_,brushLabel_,x+12,y+3,w-24,21);
+            write(price(v,market.gold.valid),fmtValue_,brushValue_,x+12,y+23,w-24,25);
+        };
+        if (frame.showMesghal) quote(both ? 239 : 20,L"مثقال طلا · تومان",market.gold.mesghal);
+        if (frame.showOunce) quote(20,L"اونس جهانی · دلار",market.gold.ounce);
+        y += 60;
     }
-}
-
-void DashboardRenderer::DrawDollarSection(ID2D1DeviceContext* ctx, const UiFrame& frame,
-                                          float& y) {
-    const auto& d = frame.snapshot.dollar;
-    const float W = kWidthDip;
-    const float rowW = W - 2.0f * kPadDip;
-
-    // Row 1: price + badge
-    Text(ctx, L"دلار", fmtLabel_, Rect(W - kPadDip - 150.0f, y + 2.0f, 150.0f, 20.0f),
-         brushLabel_.Get());
-    std::wstring price = d.valid ? FormatPricePersian(d.price) + L" تومان" : std::wstring(L"—");
-    Text(ctx, price.c_str(), fmtValue_, Rect(kPadDip + 4.0f, y + 1.0f, 190.0f, 22.0f),
-         brushValue_.Get());
-    if (frame.snapshot.dollarOhlc.valid) {
-        std::wstring badge =
-            FormatChangeBadge(frame.snapshot.dollarOhlc.changePercent, true);
-        ID2D1SolidColorBrush* badgeBrush = frame.snapshot.dollarOhlc.changePercent >= 0.0
-                                               ? brushUp_.Get()
-                                               : brushDown_.Get();
-        Text(ctx, badge.c_str(), fmtBadge_, Rect(kPadDip, y + 8.0f, 70.0f, 16.0f), badgeBrush);
+    if (coins) {
+        write(L"بازار سکه · تومان",fmtSection_,brushGold_,228,y,222,25);
+        if (market.coinOhlc.valid) {
+            write(L"تغییر امامی",fmtFooter_,brushLabel_,89,y,68,25);
+            change(market.coinOhlc.changePercent,true,20,y,65);
+        }
+        y += 30;
+        const auto& c = market.coin;
+        int index = 0;
+        auto coin = [&](bool visible, const wchar_t* label, double v) {
+            if (!visible) return;
+            float x = index % 2 ? 20 : 239;
+            float top = y + (index / 2) * 40;
+            panel(x,top,211,35);
+            write(label,fmtSection_,brushLabel_,x+115,top,85,35);
+            write(price(v,c.valid),fmtValue_,brushValue_,x+8,top,103,35);
+            ++index;
+        };
+        coin(true,L"امامی",c.coin);
+        coin(frame.showCoinNim,L"نیم‌سکه",c.coinNim);
+        coin(frame.showCoinRob,L"ربع‌سکه",c.coinRob);
+        coin(frame.showCoinGhadim,L"طرح قدیم",c.coinGhadim);
+        coin(frame.showCoinParsian,L"پارسیان",c.coinParsian);
+        coin(frame.showCoinArzesh,L"ارزش سکه",c.coinArzesh);
+        coin(frame.showCoinHobab,L"حباب سکه",c.coinHobab);
+        y += rows * 40;
     }
-    y += kRowH;
-
-    // Row 2: high / low
-    std::wstring hl;
-    if (d.valid && d.high > 0.0 && d.low > 0.0) {
-        hl = L"بالاترین: " + FormatPricePersian(d.high) + L"  •  پایین‌ترین: " +
-             FormatPricePersian(d.low);
-    } else {
-        hl = L"—";
+    if (frame.showDollar) {
+        const auto& d = market.dollar;
+        panel(20,y,430,68);
+        write(L"دلار آمریکا · تومان",fmtSection_,brushLabel_,247,y+5,190,22);
+        write(price(d.price,d.valid),fmtValueBig_,brushValue_,247,y+26,190,37);
+        change(market.dollarOhlc.changePercent,market.dollarOhlc.valid,33,y+6,170);
+        write(L"بیشینه " + price(d.high,d.valid) + L"   کمینه " + price(d.low,d.valid),
+              fmtFooter_,brushLabel_,30,y+34,208,22);
+        y += 76;
     }
-    Text(ctx, hl.c_str(), fmtFooter_, Rect(kPadDip, y + 4.0f, rowW, 18.0f), brushMuted_.Get());
-    y += kRowH;
-}
-
-void DashboardRenderer::DrawFooter(ID2D1DeviceContext* ctx, const UiFrame& frame, float y,
-                                   float bottom) {
-    const float W = kWidthDip;
-    (void)bottom;
-    // Status line: connection state + error detail.
-    ID2D1SolidColorBrush* statusBrush = brushStatusOk_.Get();
-    switch (frame.connection) {
-        case ConnectionState::Online: statusBrush = brushStatusOk_.Get(); break;
-        case ConnectionState::Stale:  statusBrush = brushStatusWarn_.Get(); break;
-        case ConnectionState::Error:  statusBrush = brushStatusErr_.Get(); break;
-        case ConnectionState::Connecting: statusBrush = brushStatusWarn_.Get(); break;
-    }
-    Text(ctx, frame.statusText.c_str(), fmtFooter_, Rect(kPadDip, y + 2.0f, W * 0.62f, 16.0f),
-         statusBrush);
-
-    // Countdown to next refresh.
-    if (frame.nextRefreshSeconds >= 0) {
-        int m = frame.nextRefreshSeconds / 60;
-        int s = frame.nextRefreshSeconds % 60;
-        wchar_t buf[32];
-        swprintf_s(buf, L"بروزرسانی بعدی: %02d:%02d", m, s);
-        Text(ctx, buf, fmtFooter_, Rect(W - kPadDip - 150.0f, y + 2.0f, 150.0f, 16.0f),
-             brushMuted_.Get());
-    }
+    write(frame.lastUpdateText,fmtFooter_,brushLabel_,211,y,239,30);
+    wchar_t countdown[24]{};
+    if (frame.nextRefreshSeconds >= 0)
+        swprintf_s(countdown,L"%02d:%02d",frame.nextRefreshSeconds/60,frame.nextRefreshSeconds%60);
+    write(frame.nextRefreshSeconds >= 0 ? L"تازه‌سازی بعدی  " + ToPersianDigits(countdown) :
+          std::wstring(L"در حال دریافت"),fmtFooter_,brushLabel_,20,y,172,30);
 }
 
 }  // namespace jarvis

@@ -24,7 +24,7 @@ private:
     static void Write(const wchar_t* level, const wchar_t* message);
 
     static std::mutex mutex_;
-    static FILE* file_;
+    static HANDLE file_;
     static bool initialized_;
 };
 

@@ -3,6 +3,10 @@
 #include <commctrl.h>
 #include <windowsx.h>
 #include <shellapi.h>
+#include <uxtheme.h>
+#include <dwmapi.h>
+#pragma comment(lib,"uxtheme.lib")
+#pragma comment(lib,"dwmapi.lib")
 
 #include <filesystem>
 
@@ -24,6 +28,300 @@ constexpr const wchar_t* kWindowTitle = L"J.A.R.V.I.S Gold";
 constexpr UINT IDM_REFRESH = 1001;
 constexpr UINT IDM_STARTUP = 1002;
 constexpr UINT IDM_EXIT = 1003;
+constexpr UINT IDM_SETTINGS = 1004;
+
+constexpr COLORREF kSettingsBg = RGB(12,15,21);
+constexpr COLORREF kSettingsPanel = RGB(32,37,47);
+constexpr COLORREF kSettingsText = RGB(235,237,241);
+constexpr COLORREF kSettingsMuted = RGB(145,152,166);
+
+HFONT SettingsFont() {
+    static HFONT font = nullptr;
+    static HANDLE fontResource = nullptr;
+    if (font != nullptr) return font;
+
+    HMODULE module = GetModuleHandleW(nullptr);
+    HRSRC resource = FindResourceW(module, MAKEINTRESOURCEW(IDR_VAZIRMATN), RT_RCDATA);
+    HGLOBAL loaded = resource ? LoadResource(module, resource) : nullptr;
+    void* bytes = loaded ? LockResource(loaded) : nullptr;
+    DWORD size = resource ? SizeofResource(module, resource) : 0;
+    DWORD added = 0;
+    if (bytes != nullptr && size > 0)
+        fontResource = AddFontMemResourceEx(bytes, size, nullptr, &added);
+
+    font = CreateFontW(-16, 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE,
+                       ARABIC_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                       CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Vazirmatn UI");
+    return font;
+}
+
+COLORREF SettingsAccent(HWND dialog) {
+    switch (SendDlgItemMessageW(dialog,201,CB_GETCURSEL,0,0)) {
+        case 1: return RGB(64,184,133);
+        case 2: return RGB(82,148,230);
+        default: return RGB(245,174,26);
+    }
+}
+
+INT_PTR CALLBACK SettingsProc(HWND dialog, UINT message, WPARAM command, LPARAM param) {
+    static constexpr bool AppConfig::* fields[] = {
+        &AppConfig::showGold18,
+        &AppConfig::showMesghal,
+        &AppConfig::showOunce,
+        &AppConfig::showDollar,
+        &AppConfig::showCoins,
+        &AppConfig::showCoinNim,
+        &AppConfig::showCoinRob,
+        &AppConfig::showCoinGhadim,
+        &AppConfig::showCoinParsian,
+        &AppConfig::showCoinArzesh,
+        &AppConfig::showCoinHobab,
+    };
+    static constexpr const wchar_t* themes[] = {L"gold", L"emerald", L"blue"};
+
+    if (message == WM_CTLCOLORDLG || message == WM_CTLCOLORSTATIC ||
+        message == WM_CTLCOLORBTN || message == WM_CTLCOLORLISTBOX) {
+        auto dc = reinterpret_cast<HDC>(command);
+        auto bg = message == WM_CTLCOLORLISTBOX ? kSettingsPanel : kSettingsBg;
+        int controlId = GetDlgCtrlID(reinterpret_cast<HWND>(param));
+        SetTextColor(dc, controlId == 203 ? SettingsAccent(dialog) : kSettingsText);
+        SetBkColor(dc,bg);
+        SetDCBrushColor(dc,bg);
+        return reinterpret_cast<INT_PTR>(GetStockObject(DC_BRUSH));
+    }
+
+    if (message == WM_MEASUREITEM) {
+        auto& measure = *reinterpret_cast<MEASUREITEMSTRUCT*>(param);
+        if (measure.CtlType == ODT_COMBOBOX) {
+            measure.itemHeight = 26;
+            return TRUE;
+        }
+    }
+
+    if (message == WM_DRAWITEM) {
+        auto& item = *reinterpret_cast<DRAWITEMSTRUCT*>(param);
+        auto dc = item.hDC;
+        int saved = SaveDC(dc);
+        SelectObject(dc, SettingsFont());
+        SelectObject(dc, GetStockObject(DC_BRUSH));
+        SelectObject(dc, GetStockObject(NULL_PEN));
+        SetBkMode(dc, TRANSPARENT);
+
+        if (item.CtlType == ODT_COMBOBOX) {
+            const bool selected = (item.itemState & ODS_SELECTED) != 0;
+            const bool field = (item.itemState & ODS_COMBOBOXEDIT) != 0;
+            SetDCBrushColor(dc, selected ? SettingsAccent(dialog) : kSettingsPanel);
+            if (field) {
+                RoundRect(dc, item.rcItem.left, item.rcItem.top,
+                          item.rcItem.right, item.rcItem.bottom, 8, 8);
+                HPEN border = CreatePen(PS_SOLID, 1, selected ? SettingsAccent(dialog)
+                                                             : RGB(55,62,75));
+                auto oldPen = SelectObject(dc, border);
+                SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
+                RoundRect(dc, item.rcItem.left, item.rcItem.top,
+                          item.rcItem.right, item.rcItem.bottom, 8, 8);
+                SelectObject(dc, oldPen);
+                DeleteObject(border);
+                SelectObject(dc, GetStockObject(DC_BRUSH));
+            } else {
+                FillRect(dc, &item.rcItem, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+            }
+
+            wchar_t label[64]{};
+            int index = item.itemID == UINT(-1)
+                            ? static_cast<int>(SendMessageW(item.hwndItem, CB_GETCURSEL, 0, 0))
+                            : static_cast<int>(item.itemID);
+            if (index >= 0)
+                SendMessageW(item.hwndItem, CB_GETLBTEXT, index,
+                             reinterpret_cast<LPARAM>(label));
+            RECT text = item.rcItem;
+            text.left += 10;
+            text.right -= 8;
+            SetTextColor(dc, selected ? kSettingsBg : kSettingsText);
+            DrawTextW(dc, label, -1, &text,
+                      DT_RIGHT | DT_SINGLELINE | DT_VCENTER | DT_RTLREADING |
+                      DT_END_ELLIPSIS);
+            if (item.itemState & ODS_FOCUS) {
+                RECT focus = item.rcItem;
+                InflateRect(&focus, -3, -3);
+                DrawFocusRect(dc, &focus);
+            }
+            RestoreDC(dc, saved);
+            return TRUE;
+        }
+
+        if (item.CtlID >= 210 && item.CtlID <= 220) {
+            SetDCBrushColor(dc, kSettingsBg);
+            FillRect(dc, &item.rcItem, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+            if (item.itemState & (ODS_SELECTED | ODS_HOTLIGHT | ODS_FOCUS)) {
+                SetDCBrushColor(dc, RGB(24,29,38));
+                RoundRect(dc, item.rcItem.left, item.rcItem.top,
+                          item.rcItem.right, item.rcItem.bottom, 8, 8);
+            }
+
+            const bool checked = GetWindowLongPtrW(item.hwndItem, GWLP_USERDATA) != 0;
+            RECT box{item.rcItem.right - 18, item.rcItem.top + 2,
+                     item.rcItem.right - 4, item.rcItem.top + 16};
+            SetDCBrushColor(dc, checked ? SettingsAccent(dialog) : kSettingsPanel);
+            RoundRect(dc, box.left, box.top, box.right, box.bottom, 5, 5);
+            HPEN border = CreatePen(PS_SOLID, 1, checked ? SettingsAccent(dialog)
+                                                        : RGB(88,96,110));
+            auto oldPen = SelectObject(dc, border);
+            SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
+            RoundRect(dc, box.left, box.top, box.right, box.bottom, 5, 5);
+            SelectObject(dc, oldPen);
+            DeleteObject(border);
+
+            if (checked) {
+                HPEN tick = CreatePen(PS_SOLID, 2, kSettingsBg);
+                oldPen = SelectObject(dc, tick);
+                MoveToEx(dc, box.left + 3, box.top + 7, nullptr);
+                LineTo(dc, box.left + 6, box.top + 10);
+                LineTo(dc, box.right - 3, box.top + 4);
+                SelectObject(dc, oldPen);
+                DeleteObject(tick);
+            }
+
+            wchar_t label[48]{};
+            GetWindowTextW(item.hwndItem, label, 48);
+            RECT text = item.rcItem;
+            text.right = box.left - 7;
+            SetTextColor(dc, checked ? kSettingsText : kSettingsMuted);
+            DrawTextW(dc, label, -1, &text,
+                      DT_RIGHT | DT_SINGLELINE | DT_VCENTER | DT_RTLREADING |
+                      DT_END_ELLIPSIS);
+            RestoreDC(dc, saved);
+            return TRUE;
+        }
+
+        if (item.CtlID == 205) {
+            SetDCBrushColor(dc, (item.itemState & ODS_SELECTED) ? RGB(115,42,42)
+                                                               : kSettingsPanel);
+            RoundRect(dc, item.rcItem.left, item.rcItem.top,
+                      item.rcItem.right, item.rcItem.bottom, 8, 8);
+            SetTextColor(dc, kSettingsText);
+            auto rect = item.rcItem;
+            DrawTextW(dc, L"×", 1, &rect,
+                      DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+            RestoreDC(dc, saved);
+            return TRUE;
+        }
+
+        if (item.CtlID == IDOK || item.CtlID == IDCANCEL) {
+            const bool save = item.CtlID == IDOK;
+            SetDCBrushColor(dc, kSettingsBg);
+            FillRect(dc, &item.rcItem, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+            SetDCBrushColor(dc, save ? SettingsAccent(dialog) : kSettingsPanel);
+            auto rect = item.rcItem;
+            if (item.itemState & ODS_SELECTED) InflateRect(&rect, -1, -1);
+            RoundRect(dc, rect.left, rect.top, rect.right, rect.bottom, 9, 9);
+            SetTextColor(dc, save ? kSettingsBg : kSettingsText);
+            wchar_t label[32]{};
+            GetWindowTextW(item.hwndItem, label, 32);
+            DrawTextW(dc, label, -1, &rect,
+                      DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_RTLREADING);
+            RestoreDC(dc, saved);
+            return TRUE;
+        }
+
+        RestoreDC(dc, saved);
+        return FALSE;
+    }
+
+    if (message == WM_COMMAND && LOWORD(command) == 201 && HIWORD(command) == CBN_SELCHANGE) {
+        RedrawWindow(dialog,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
+        return TRUE;
+    }
+    if (message == WM_COMMAND && LOWORD(command) >= 210 && LOWORD(command) <= 220 &&
+        HIWORD(command) == BN_CLICKED) {
+        HWND control = GetDlgItem(dialog, LOWORD(command));
+        SetWindowLongPtrW(control, GWLP_USERDATA,
+                          GetWindowLongPtrW(control, GWLP_USERDATA) == 0 ? 1 : 0);
+        InvalidateRect(control, nullptr, TRUE);
+        return TRUE;
+    }
+
+    if (message == WM_NCHITTEST) {
+        POINT point{GET_X_LPARAM(param), GET_Y_LPARAM(param)};
+        ScreenToClient(dialog, &point);
+        if (point.y < 34) return HTCAPTION;
+    }
+
+    if (message == WM_PAINT) {
+        PAINTSTRUCT paint{};
+        HDC dc = BeginPaint(dialog, &paint);
+        RECT client{};
+        GetClientRect(dialog, &client);
+        HPEN line = CreatePen(PS_SOLID, 1, RGB(38,44,55));
+        auto oldPen = SelectObject(dc, line);
+        MoveToEx(dc, 10, 34, nullptr);
+        LineTo(dc, client.right - 10, 34);
+        SelectObject(dc, oldPen);
+        DeleteObject(line);
+        EndPaint(dialog, &paint);
+        return TRUE;
+    }
+
+    if (message == WM_INITDIALOG) {
+        BOOL dark = TRUE;
+        DwmSetWindowAttribute(dialog,20,&dark,sizeof(dark));
+        DWORD roundedCorners = 2;
+        DwmSetWindowAttribute(dialog,33,&roundedCorners,sizeof(roundedCorners));
+        RECT client{};
+        GetClientRect(dialog, &client);
+        SetWindowRgn(dialog, CreateRoundRectRgn(0, 0, client.right + 1,
+                                               client.bottom + 1, 18, 18), TRUE);
+        HFONT font = SettingsFont();
+        SendMessageW(dialog, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
+        for (HWND child = GetWindow(dialog, GW_CHILD); child != nullptr;
+             child = GetWindow(child, GW_HWNDNEXT))
+            SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
+        for (int id : {201,202}) SetWindowTheme(GetDlgItem(dialog,id),L"DarkMode_CFD",nullptr);
+        for (int id = 210; id <= 220; ++id)
+            SetWindowTheme(GetDlgItem(dialog,id),L"",L"");
+        auto& cfg = *reinterpret_cast<AppConfig*>(param);
+        SetWindowLongPtrW(dialog, DWLP_USER, param);
+        for (auto name : {L"طلایی", L"زمردی", L"آبی"})
+            SendDlgItemMessageW(dialog,201,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
+        SendDlgItemMessageW(dialog,201,CB_SETCURSEL,cfg.theme == L"blue" ? 2 : cfg.theme == L"emerald",0);
+        auto addInterval = [&](int seconds) {
+            auto label = seconds % 60 == 0 ? ToPersianDigits(std::to_wstring(seconds/60)) + L" دقیقه"
+                                           : ToPersianDigits(std::to_wstring(seconds)) + L" ثانیه";
+            auto idx = SendDlgItemMessageW(dialog,202,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));
+            SendDlgItemMessageW(dialog,202,CB_SETITEMDATA,idx,seconds);
+            if (seconds == cfg.refreshSeconds) SendDlgItemMessageW(dialog,202,CB_SETCURSEL,idx,0);
+        };
+        addInterval(30);
+        for (int m = 1; m <= 60; ++m) addInterval(60*m);
+        if (cfg.refreshSeconds != 30 && cfg.refreshSeconds % 60) addInterval(cfg.refreshSeconds);
+        for (int i = 0; i < std::size(fields); ++i)
+            SetWindowLongPtrW(GetDlgItem(dialog, 210 + i), GWLP_USERDATA,
+                              cfg.*fields[i] ? 1 : 0);
+        return TRUE;
+    }
+    if (message == WM_COMMAND && LOWORD(command) == IDOK) {
+        auto& cfg = *reinterpret_cast<AppConfig*>(GetWindowLongPtrW(dialog,DWLP_USER));
+        auto theme = SendDlgItemMessageW(dialog,201,CB_GETCURSEL,0,0);
+        if (theme >= 0 && theme < 3) cfg.theme = themes[theme];
+        auto idx = SendDlgItemMessageW(dialog,202,CB_GETCURSEL,0,0);
+        if (idx >= 0) cfg.refreshSeconds = int(SendDlgItemMessageW(dialog,202,CB_GETITEMDATA,idx,0));
+        for (int i = 0; i < std::size(fields); ++i)
+            cfg.*fields[i] = GetWindowLongPtrW(GetDlgItem(dialog, 210 + i),
+                                               GWLP_USERDATA) != 0;
+        EndDialog(dialog,IDOK);
+        return TRUE;
+    }
+    if (message == WM_CLOSE ||
+        (message == WM_COMMAND && (LOWORD(command) == IDCANCEL || LOWORD(command) == 205))) {
+        EndDialog(dialog,IDCANCEL);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+bool IsHeaderControl(float x, float y) {
+    return y >= 18 && y <= 50 && ((x >= 20 && x <= 82) || (x >= 90 && x <= 164));
+}
 
 std::string WideToUtf8(const std::wstring& w) {
     if (w.empty()) {
@@ -152,7 +450,7 @@ bool WidgetApp::CreateMainWindow() {
     RestoreGeometry();
 
     const float dipW = DashboardRenderer::ContentWidthDip();
-    const float dipH = DashboardRenderer::ContentHeightDip();
+    const float dipH = DashboardRenderer::ContentHeightDip(config_.values);
     const UINT dpi = GetDpiForSystem();
     dpiScale_ = static_cast<float>(dpi) / 96.0f;
     const int w = static_cast<int>(dipW * dpiScale_ + 0.5f);
@@ -169,7 +467,9 @@ bool WidgetApp::CreateMainWindow() {
     }
 
     hwnd_ = CreateWindowExW(
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP,
+        // Keep the widget out of Alt+Tab, but allow normal mouse hit-testing
+        // so the header can be dragged reliably.
+        WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP,
         kWindowClass, kWindowTitle, WS_POPUP | WS_VISIBLE, x, y, w, h,
         nullptr, nullptr, instance_, this);
     if (hwnd_ == nullptr) {
@@ -179,6 +479,22 @@ bool WidgetApp::CreateMainWindow() {
 
     // Per-monitor DPI for this window.
     dpiScale_ = static_cast<float>(GetDpiForWindow(hwnd_)) / 96.0f;
+
+    // The window was sized with the *system* DPI before it existed; on
+    // monitors with a different DPI the client area is wrong. Resize it to
+    // the exact content size for this monitor, keeping its center.
+    {
+        const int wantW = static_cast<int>(dipW * dpiScale_ + 0.5f);
+        const int wantH = static_cast<int>(dipH * dpiScale_ + 0.5f);
+        RECT wr{};
+        GetWindowRect(hwnd_, &wr);
+        if ((wr.right - wr.left) != wantW || (wr.bottom - wr.top) != wantH) {
+            const int cx = (wr.left + wr.right) / 2;
+            const int cy = (wr.top + wr.bottom) / 2;
+            SetWindowPos(hwnd_, nullptr, cx - wantW / 2, cy - wantH / 2, wantW, wantH,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
 
     if (!InitGraphics()) {
         Logger::Error(L"Graphics initialization failed");
@@ -346,6 +662,18 @@ void WidgetApp::BuildUiFrame(UiFrame& frame) {
     frame.connection = connection_;
     frame.statusText = statusText_;
     frame.fromCache = snapshotFromCache_;
+    frame.theme = config_.values.theme;
+    frame.showGold18 = config_.values.showGold18;
+    frame.showMesghal = config_.values.showMesghal;
+    frame.showOunce = config_.values.showOunce;
+    frame.showCoins = config_.values.showCoins;
+    frame.showDollar = config_.values.showDollar;
+    frame.showCoinNim = config_.values.showCoinNim;
+    frame.showCoinRob = config_.values.showCoinRob;
+    frame.showCoinGhadim = config_.values.showCoinGhadim;
+    frame.showCoinParsian = config_.values.showCoinParsian;
+    frame.showCoinArzesh = config_.values.showCoinArzesh;
+    frame.showCoinHobab = config_.values.showCoinHobab;
 
     // "آخرین بروزرسانی: ۱۴:۳۲" from the newest API history timestamp.
     std::string stamp = frame.snapshot.latestDataTime;
@@ -378,7 +706,33 @@ void WidgetApp::Render() {
     }
     UiFrame frame;
     BuildUiFrame(frame);
-    renderer_.Render(frame, dpiScale_);
+    if (!renderer_.Render(frame, dpiScale_)) {
+        // Device lost (monitor/DPI change, driver reset): rebuild the whole
+        // graphics chain and retry once. The 1s clock tick keeps retrying
+        // automatically if recovery itself fails.
+        if (RecoverGraphics()) {
+            renderer_.Render(frame, dpiScale_);
+        }
+    }
+}
+
+bool WidgetApp::RecoverGraphics() {
+    Logger::Warn(L"Graphics device lost; rebuilding render pipeline");
+    surface_.UnbindWindow();
+    surface_.Shutdown();
+    graphics_.Shutdown();
+    graphicsReady_ = false;
+
+    if (!graphics_.Initialize(instance_) || !surface_.Initialize(graphics_) ||
+        !surface_.BindWindow(hwnd_) || !renderer_.Initialize()) {
+        Logger::Error(L"Graphics recovery failed");
+        return false;
+    }
+    RECT rc{};
+    GetClientRect(hwnd_, &rc);
+    renderer_.SetSurfaceSize(rc.right - rc.left, rc.bottom - rc.top);
+    graphicsReady_ = true;
+    return true;
 }
 
 void WidgetApp::UpdateCountdown() {
@@ -419,12 +773,31 @@ void WidgetApp::SetStartupEnabled(bool enable) {
     }
 }
 
+void WidgetApp::ShowSettings() {
+    Config draft = config_;
+    const auto result = DialogBoxParamW(instance_, MAKEINTRESOURCEW(110), hwnd_,
+                                        SettingsProc, reinterpret_cast<LPARAM>(&draft.values));
+    if (result != IDOK) return;
+    if (!draft.Save(settingsPath_)) {
+        MessageBoxW(hwnd_, L"ذخیرهٔ تنظیمات انجام نشد.", L"تنظیمات", MB_ICONERROR);
+        return;
+    }
+    if (draft.values.refreshSeconds != config_.values.refreshSeconds)
+        nextRefreshTick_ = GetTickCount64() + 1000ULL * draft.values.refreshSeconds;
+    config_ = std::move(draft);
+    SetWindowPos(hwnd_, nullptr, 0, 0, int(DashboardRenderer::ContentWidthDip()*dpiScale_+0.5f),
+                 int(DashboardRenderer::ContentHeightDip(config_.values)*dpiScale_+0.5f),
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    Render();
+}
+
 void WidgetApp::ShowTrayMenu() {
     HMENU menu = CreatePopupMenu();
     if (menu == nullptr) {
         return;
     }
     AppendMenuW(menu, MF_STRING, IDM_REFRESH, L"بروزرسانی الآن");
+    AppendMenuW(menu, MF_STRING, IDM_SETTINGS, L"تنظیمات");
     AppendMenuW(menu, MF_STRING | (config_.values.startWithWindows ? MF_CHECKED : 0), IDM_STARTUP,
                 L"اجرای خودکار با ویندوز");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -437,6 +810,7 @@ void WidgetApp::ShowTrayMenu() {
     DestroyMenu(menu);
 
     switch (cmd) {
+        case IDM_SETTINGS: ShowSettings(); break;
         case IDM_REFRESH:
             nextRefreshTick_ = 0;
             RequestFetch();
@@ -492,11 +866,13 @@ LRESULT WidgetApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARA
 
         case WM_DPICHANGED: {
             const RECT* suggested = reinterpret_cast<const RECT*>(lParam);
-            SetWindowPos(window, nullptr, suggested->left, suggested->top,
-                         suggested->right - suggested->left,
-                         suggested->bottom - suggested->top,
-                         SWP_NOZORDER | SWP_NOACTIVATE);
             dpiScale_ = static_cast<float>(GetDpiForWindow(window)) / 96.0f;
+            // The widget is fixed-size: keep the content-sized rectangle for
+            // the new DPI instead of Windows' aspect-preserving suggestion.
+            const int wantW = static_cast<int>(DashboardRenderer::ContentWidthDip() * dpiScale_ + 0.5f);
+            const int wantH = static_cast<int>(DashboardRenderer::ContentHeightDip(config_.values) * dpiScale_ + 0.5f);
+            SetWindowPos(window, nullptr, suggested->left, suggested->top, wantW, wantH,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
             if (graphicsReady_) {
                 RECT rc{};
                 GetClientRect(window, &rc);
@@ -508,6 +884,28 @@ LRESULT WidgetApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARA
 
         case WM_ERASEBKGND:
             return 1;  // DComp surface provides all pixels
+
+        case WM_MOUSEACTIVATE:
+            // Receive mouse input without taking keyboard focus from the
+            // user's active application.
+            return MA_NOACTIVATE;
+
+        case WM_LBUTTONUP: {
+            POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+            const float dipX = static_cast<float>(pt.x) / dpiScale_;
+            const float dipY = static_cast<float>(pt.y) / dpiScale_;
+            if (IsHeaderControl(dipX, dipY)) {
+                if (dipX <= 82) {
+                    // Refresh control.
+                    nextRefreshTick_ = 0;
+                    RequestFetch();
+                } else {
+                    ShowSettings();
+                }
+                return 0;
+            }
+            return 0;
+        }
 
         case WM_PAINT: {
             PAINTSTRUCT ps;
@@ -522,6 +920,10 @@ LRESULT WidgetApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARA
             POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             ScreenToClient(window, &pt);
             const float dipY = static_cast<float>(pt.y) / dpiScale_;
+            const float dipX = static_cast<float>(pt.x) / dpiScale_;
+            if (IsHeaderControl(dipX, dipY)) {
+                return HTCLIENT;
+            }
             if (dipY < 58.0f) {
                 return HTCAPTION;
             }

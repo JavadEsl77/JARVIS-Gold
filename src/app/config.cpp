@@ -56,6 +56,18 @@ bool Config::Load(const std::wstring& path) {
     if (values.refreshSeconds > 3600) {
         values.refreshSeconds = 3600;
     }
+    values.theme = GetStr(path, L"theme", values.theme);
+    values.showGold18 = GetInt(path, L"show_gold18", 1) != 0;
+    values.showMesghal = GetInt(path, L"show_mesghal", 1) != 0;
+    values.showOunce = GetInt(path, L"show_ounce", 1) != 0;
+    values.showCoins = GetInt(path, L"show_coins", 1) != 0;
+    values.showDollar = GetInt(path, L"show_dollar", 1) != 0;
+    values.showCoinNim = GetInt(path, L"show_coin_nim", 1) != 0;
+    values.showCoinRob = GetInt(path, L"show_coin_rob", 1) != 0;
+    values.showCoinGhadim = GetInt(path, L"show_coin_ghadim", 1) != 0;
+    values.showCoinParsian = GetInt(path, L"show_coin_parsian", 1) != 0;
+    values.showCoinArzesh = GetInt(path, L"show_coin_arzesh", 1) != 0;
+    values.showCoinHobab = GetInt(path, L"show_coin_hobab", 1) != 0;
     values.x = GetInt(path, L"x", values.x);
     values.y = GetInt(path, L"y", values.y);
     values.width = GetInt(path, L"width", values.width);
@@ -73,6 +85,21 @@ bool Config::Save(const std::wstring& path) const {
     ok &= WritePrivateProfileStringW(kSection, L"api_base", values.apiBase.c_str(), path.c_str()) != 0;
     ok &= WritePrivateProfileStringW(kSection, L"refresh_seconds",
                                      std::to_wstring(values.refreshSeconds).c_str(), path.c_str()) != 0;
+    ok &= WritePrivateProfileStringW(kSection, L"theme", values.theme.c_str(), path.c_str()) != 0;
+    auto putBool = [&](const wchar_t* key, bool value) {
+        ok &= WritePrivateProfileStringW(kSection, key, value ? L"1" : L"0", path.c_str()) != 0;
+    };
+    putBool(L"show_gold18", values.showGold18);
+    putBool(L"show_mesghal", values.showMesghal);
+    putBool(L"show_ounce", values.showOunce);
+    putBool(L"show_coins", values.showCoins);
+    putBool(L"show_dollar", values.showDollar);
+    putBool(L"show_coin_nim", values.showCoinNim);
+    putBool(L"show_coin_rob", values.showCoinRob);
+    putBool(L"show_coin_ghadim", values.showCoinGhadim);
+    putBool(L"show_coin_parsian", values.showCoinParsian);
+    putBool(L"show_coin_arzesh", values.showCoinArzesh);
+    putBool(L"show_coin_hobab", values.showCoinHobab);
     ok &= WritePrivateProfileStringW(kSection, L"x", std::to_wstring(values.x).c_str(), path.c_str()) != 0;
     ok &= WritePrivateProfileStringW(kSection, L"y", std::to_wstring(values.y).c_str(), path.c_str()) != 0;
     ok &= WritePrivateProfileStringW(kSection, L"width", std::to_wstring(values.width).c_str(), path.c_str()) != 0;
