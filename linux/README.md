@@ -19,7 +19,7 @@ cmake --build build-linux -j
 ./build-linux/jarvis-gold
 ```
 
-در X11، برنامه hintهای استاندارد Desktop/Below/Sticky را اعمال می‌کند. در
+در X11، برنامه hintهای استاندارد Desktop/Below/Sticky را اعمال می‌کند.
 در سشن‌های Wayland، نسخهٔ AppImage به‌صورت خودکار از XWayland استفاده می‌کند
 تا رفتار Desktop Widget و قرارگیری پنجره تا حد ممکن مشابه X11 باقی بماند.
 
