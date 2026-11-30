@@ -24,6 +24,14 @@ ApplicationWindow {
     property color panel: "#C9161B24"
     property color panelStrong: "#EE111720"
     property color hairline: "#35FFFFFF"
+    readonly property int visibleCoinCount: 1
+        + (visibleItem("coinNim") ? 1 : 0)
+        + (visibleItem("coinRob") ? 1 : 0)
+        + (visibleItem("coinGhadim") ? 1 : 0)
+        + (visibleItem("coinParsian") ? 1 : 0)
+        + (visibleItem("coinArzesh") ? 1 : 0)
+        + (visibleItem("coinHobab") ? 1 : 0)
+    readonly property bool denseLayout: visibleItem("coins") && visibleCoinCount > 4
 
     function accentFor(key) {
         const colors = {
@@ -141,11 +149,11 @@ ApplicationWindow {
         property string label: ""
         property string marketValue: "—"
         property var changeData: ({ text: "—", positive: true, available: false })
-        implicitHeight: 75
+        implicitHeight: window.denseLayout ? 68 : 75
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 12
+            anchors.margins: window.denseLayout ? 9 : 12
             spacing: 3
             LabelText { text: marketCard.label; Layout.fillWidth: true }
             RowLayout {
@@ -173,12 +181,12 @@ ApplicationWindow {
         property string label: ""
         property string marketValue: "—"
         property var changeData: ({ text: "", positive: true, available: false })
-        implicitHeight: 75
+        implicitHeight: window.denseLayout ? 48 : 75
         radius: 13
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 11
+            anchors.margins: window.denseLayout ? 7 : 11
             spacing: 7
             Text {
                 visible: coinCard.changeData.available
@@ -190,8 +198,8 @@ ApplicationWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                LabelText { text: coinCard.label; Layout.fillWidth: true; font.pixelSize: 11 }
-                ValueText { text: coinCard.marketValue; Layout.fillWidth: true; font.pixelSize: 15 }
+                LabelText { text: coinCard.label; Layout.fillWidth: true; font.pixelSize: window.denseLayout ? 10 : 11 }
+                ValueText { text: coinCard.marketValue; Layout.fillWidth: true; font.pixelSize: window.denseLayout ? 14 : 15 }
             }
         }
     }
@@ -230,11 +238,11 @@ ApplicationWindow {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 17
-            spacing: 9
+            spacing: window.denseLayout ? 6 : 9
 
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: window.denseLayout ? 48 : 52
 
                 RowLayout {
                     anchors.fill: parent
@@ -304,7 +312,7 @@ ApplicationWindow {
             GlassCard {
                 visible: window.visibleItem("gold18")
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? 178 : 0
+                Layout.preferredHeight: visible ? (window.denseLayout ? 164 : 178) : 0
                 color: "#DC141923"
                 border.color: Qt.rgba(window.accent.r, window.accent.g, window.accent.b, 0.60)
 
@@ -384,7 +392,7 @@ ApplicationWindow {
                 columnSpacing: 9
                 rowSpacing: 9
                 visible: window.visibleItem("mesghal") || window.visibleItem("ounce")
-                Layout.preferredHeight: visible ? 75 : 0
+                Layout.preferredHeight: visible ? (window.denseLayout ? 68 : 75) : 0
 
                 MarketCard {
                     visible: window.visibleItem("mesghal")
@@ -405,7 +413,7 @@ ApplicationWindow {
             SectionTitle {
                 visible: window.visibleItem("coins")
                 title: "بازار سکه"
-                Layout.preferredHeight: visible ? 22 : 0
+                Layout.preferredHeight: visible ? (window.denseLayout ? 20 : 22) : 0
             }
 
             GridLayout {
@@ -414,7 +422,7 @@ ApplicationWindow {
                 Layout.preferredHeight: visible ? implicitHeight : 0
                 columns: 2
                 columnSpacing: 8
-                rowSpacing: 7
+                rowSpacing: window.denseLayout ? 5 : 7
 
                 CoinCard { visible: window.visibleItem("coinNim"); label: "نیم سکه"; marketValue: window.value("coinNim", "—"); changeData: window.changeValue("coinNimChange"); Layout.fillWidth: true }
                 CoinCard { label: "سکه امامی"; marketValue: window.value("coin", "—"); changeData: window.changeValue("coinChange"); Layout.fillWidth: true; border.color: Qt.rgba(window.accent.r, window.accent.g, window.accent.b, 0.50) }
@@ -428,13 +436,13 @@ ApplicationWindow {
             GlassCard {
                 visible: window.visibleItem("dollar")
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? 103 : 0
+                Layout.preferredHeight: visible ? (window.denseLayout ? 94 : 103) : 0
                 border.color: "#4A37D7A0"
                 color: "#C20D1B20"
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 13
+                    anchors.margins: window.denseLayout ? 10 : 13
                     Rectangle {
                         Layout.preferredWidth: 72; Layout.preferredHeight: 31; radius: 10
                         color: window.changeValue("dollarChange").positive ? "#1837D7A0" : "#20F06D78"
@@ -486,14 +494,14 @@ ApplicationWindow {
 
     Popup {
         id: settingsPopup
-        width: Math.min(410, window.width - 50)
-        height: Math.min(640, window.height - 60)
+        width: Math.min(420, window.width - 44)
+        height: Math.min(570, window.height - 48)
         x: Math.round((window.width - width) / 2)
         y: Math.round((window.height - height) / 2)
         modal: true
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        padding: 0
+        padding: 18
 
         function themeIndex(key) {
             for (let i = 0; i < themeModel.count; ++i) {
@@ -585,12 +593,12 @@ ApplicationWindow {
 
         component SettingToggle: CheckBox {
             id: toggle
-            implicitHeight: 31
+            implicitHeight: 34
             spacing: 8
             font.family: vazir.name
             font.pixelSize: 11
             indicator: Rectangle {
-                x: toggle.mirrored ? toggle.width - width : 0
+                x: toggle.mirrored ? toggle.width - width - 9 : 9
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 31
                 implicitHeight: 18
@@ -607,18 +615,24 @@ ApplicationWindow {
                 }
             }
             contentItem: Text {
-                leftPadding: toggle.indicator.width + toggle.spacing
+                leftPadding: toggle.mirrored ? 9 : toggle.indicator.width + toggle.spacing + 9
+                rightPadding: toggle.mirrored ? toggle.indicator.width + toggle.spacing + 9 : 9
                 text: toggle.text
                 color: window.ink
                 font: toggle.font
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
             }
+            background: Rectangle {
+                radius: 9
+                color: toggle.hovered ? "#12FFFFFF" : "#08FFFFFF"
+                border.width: 1
+                border.color: "#18FFFFFF"
+            }
         }
 
         contentItem: ColumnLayout {
-            anchors.margins: 20
-            spacing: 10
+            spacing: 9
             LayoutMirroring.enabled: true
             LayoutMirroring.childrenInherit: true
 
@@ -686,8 +700,8 @@ ApplicationWindow {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
-                columnSpacing: 16
-                rowSpacing: 1
+                columnSpacing: 10
+                rowSpacing: 5
                 SettingToggle { id: gold18Toggle; text: "طلای ۱۸ عیار"; Layout.fillWidth: true }
                 SettingToggle { id: mesghalToggle; text: "مثقال"; Layout.fillWidth: true }
                 SettingToggle { id: ounceToggle; text: "اونس جهانی"; Layout.fillWidth: true }
