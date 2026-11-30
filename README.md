@@ -12,7 +12,6 @@
 - بروزرسانی خودکار اطلاعات از API
 - نمایش اطلاعات قبلی هنگام قطع اینترنت
 - پشتیبانی از چند مانیتور و تنظیم مقیاس صفحه
-- آیکون در نوار وظیفه برای بروزرسانی، اجرای خودکار و خروج
 - ذخیره تنظیمات و آخرین اطلاعات دریافت‌شده روی کامپیوتر
 
 ## دانلود
@@ -30,10 +29,20 @@
 
 ## اجرا
 
-این پروژه با C++20 و Win32 ساخته شده و برای اجرا به Visual Studio 2022 و CMake نیاز دارد.
+نسخه ویندوز و لینوکس هر دو از رابط تأییدشدهٔ Qt 6/QML استفاده می‌کنند.
+
+### ویندوز
 
 ```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-build\Release\jarvis_gold.exe
+cmake -S . -B build-qt -G "MinGW Makefiles" -DCMAKE_PREFIX_PATH="C:\Qt\6.8.3\mingw_64" -DCMAKE_BUILD_TYPE=Release
+cmake --build build-qt -j
+build-qt\linux\jarvis-gold.exe
+```
+
+### لینوکس
+
+```bash
+cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release
+cmake --build build-linux -j
+./build-linux/linux/jarvis-gold
 ```

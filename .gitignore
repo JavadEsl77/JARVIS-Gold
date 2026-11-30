@@ -5,9 +5,6 @@ CMakeUserPresets.json
 segah-ref/
 .idea/
 aqtinstall.log
-prototype/**/build-*/
-prototype/**/bin/
-prototype/**/obj/
-prototype/**/packages/
+prototype/
 installer/output/
 linux/build*/

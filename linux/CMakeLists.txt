@@ -33,12 +33,12 @@ qt_add_resources(jarvis-gold-linux "jarvis_fonts"
 )
 
 set_source_files_properties(
-    "${CMAKE_CURRENT_SOURCE_DIR}/../prototype/qt-fluent/assets/jarvis-logo-transparent.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/jarvis-logo-transparent.png"
     PROPERTIES QT_RESOURCE_ALIAS "jarvis-logo-transparent.png"
 )
 qt_add_resources(jarvis-gold-linux "jarvis_assets"
     PREFIX "/assets"
-    FILES "${CMAKE_CURRENT_SOURCE_DIR}/../prototype/qt-fluent/assets/jarvis-logo-transparent.png"
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/jarvis-logo-transparent.png"
 )
 
 qt_add_resources(jarvis-gold-linux "jarvis_ui_assets"
