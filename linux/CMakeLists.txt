@@ -69,4 +69,7 @@ include(GNUInstallDirs)
 install(TARGETS jarvis-gold-linux RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/io.github.JavadEsl77.JARVISGold.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES assets/jarvis-logo-transparent.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+        RENAME io.github.JavadEsl77.JARVISGold.png)
 

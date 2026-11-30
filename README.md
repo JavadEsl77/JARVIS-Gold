@@ -26,6 +26,7 @@
 ### نسخهٔ 1.1.0
 
 - [دانلود فایل نصب `setup.exe`](https://github.com/JavadEsl77/JARVIS-Gold/releases/download/1.1.0/setup.exe)
+- [دانلود نسخه لینوکس `AppImage`](https://github.com/JavadEsl77/JARVIS-Gold/releases/download/1.1.0/JARVIS-Gold-1.1.0-x86_64.AppImage)
 
 ## اجرا
 
