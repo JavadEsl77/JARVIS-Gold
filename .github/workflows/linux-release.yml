@@ -24,7 +24,7 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2 libgl1-mesa-dev libxcb-cursor0 libxkbcommon-x11-0 patchelf
+          sudo apt-get install -y imagemagick libfuse2 libgl1-mesa-dev libxcb-cursor0 libxkbcommon-x11-0 patchelf
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -39,6 +39,8 @@ jobs:
             -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build-linux --parallel
           DESTDIR="$PWD/AppDir" cmake --install build-linux
+          convert linux/assets/jarvis-logo-transparent.png -resize 512x512 \
+            AppDir/usr/share/icons/hicolor/512x512/apps/io.github.JavadEsl77.JARVISGold.png
 
       - name: Package AppImage
         env:
