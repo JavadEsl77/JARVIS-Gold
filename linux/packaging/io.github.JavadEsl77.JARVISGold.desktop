@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=J.A.R.V.I.S Gold
+Name[fa]=جارویس گلد
+Comment=Live gold, coin and currency desktop widget
+Comment[fa]=ویجت زنده قیمت طلا، سکه و ارز
+Exec=jarvis-gold
+Icon=io.github.JavadEsl77.JARVISGold
+Terminal=false
+Categories=Finance;Utility;
+StartupNotify=false
+

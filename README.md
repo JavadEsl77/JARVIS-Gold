@@ -22,11 +22,11 @@
 [**دانلود آخرین نسخهٔ J.A.R.V.I.S Gold**](https://github.com/JavadEsl77/JARVIS-Gold/releases/latest)
 
 - [مشاهدهٔ همهٔ نسخه‌ها](https://github.com/JavadEsl77/JARVIS-Gold/releases)
-- [نسخهٔ 1.0.0](https://github.com/JavadEsl77/JARVIS-Gold/releases/tag/1.0.0)
+- [نسخهٔ 1.1.0](https://github.com/JavadEsl77/JARVIS-Gold/releases/tag/1.1.0)
 
-### نسخهٔ 1.0.0
+### نسخهٔ 1.1.0
 
-- [دانلود فایل نصب `setup.exe`](https://github.com/JavadEsl77/JARVIS-Gold/releases/download/1.0.0/setup.exe)
+- [دانلود فایل نصب `setup.exe`](https://github.com/JavadEsl77/JARVIS-Gold/releases/download/1.1.0/setup.exe)
 
 ## اجرا
 

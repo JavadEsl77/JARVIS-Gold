@@ -1,8 +1,8 @@
 #define MyAppName "J.A.R.V.I.S Gold"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "JavadEsl77"
 #define MyAppURL "https://github.com/JavadEsl77/JARVIS-Gold"
-#define MyAppExeName "jarvis_gold.exe"
+#define MyAppExeName "jarvis-gold.exe"
 
 [Setup]
 AppId={{8EA5323D-531D-4C01-9639-CA52513A52CD}
@@ -34,7 +34,7 @@ VersionInfoDescription={#MyAppName} Installer
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\build\Release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\qt-windows\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
